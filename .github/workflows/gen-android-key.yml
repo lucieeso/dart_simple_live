@@ -1,0 +1,41 @@
+name: gen-android-key
+
+# 只运行一次：生成固定签名用的 keystore，并把 base64 内容作为 Artifact 给你复制到 Secrets。
+# 用完请立刻删除本次运行的 Artifact 和运行记录（公开仓库的 Artifact 所有访客都能下载）。
+
+on:
+  workflow_dispatch:
+    inputs:
+      password:
+        description: "给自己这个 keystore 定的密码（至少 6 位，记住它，后面要填进 Secret）"
+        required: true
+        default: "simplelive123"
+
+jobs:
+  gen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: "17"
+      - name: Generate keystore
+        env:
+          PW: ${{ inputs.password }}
+        run: |
+          keytool -genkeypair -noprompt -keystore my-release.jks -storetype JKS -keyalg RSA -keysize 2048 -validity 36500 \
+            -alias simplelive -storepass "$PW" -keypass "$PW" -dname "CN=SimpleLive, O=Personal, C=CN"
+          base64 -w0 my-release.jks > keystore.base64.txt
+          {
+            echo "keyAlias=simplelive"
+            echo "storePassword=$PW"
+            echo "keyPassword=$PW"
+          } > info.txt
+          echo "生成完成，大小：$(wc -c < keystore.base64.txt) 字节"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: keystore-backup
+          path: |
+            keystore.base64.txt
+            info.txt
+            my-release.jks

@@ -1,0 +1,157 @@
+name: build-fork
+
+on:
+  workflow_dispatch:
+
+jobs:
+  # ---------------- Android 手机版 ----------------
+  android:
+    runs-on: ubuntu-latest
+    env:
+      TARGET: simple_live_app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.38.x"
+          cache: true
+      - name: Prepare signing key (Android)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/ks.jks"
+            ALIAS="$KEY_ALIAS"; SP="$STORE_PASSWORD"; KP="$KEY_PASSWORD"
+            echo ">> 使用 Secrets 中的固定签名（可覆盖升级）"
+          else
+            keytool -genkeypair -keystore "$RUNNER_TEMP/ks.jks" -storetype JKS -keyalg RSA -keysize 2048 -validity 10000 \
+              -alias simplelive -storepass android123 -keypass android123 -dname "CN=SimpleLive"
+            ALIAS=simplelive; SP=android123; KP=android123
+            echo "::warning::未配置 KEYSTORE_BASE64，使用临时签名，产物无法覆盖安装之前的版本"
+          fi
+          printf "storeFile=%s\nstorePassword=%s\nkeyPassword=%s\nkeyAlias=%s\n" \
+            "$RUNNER_TEMP/ks.jks" "$SP" "$KP" "$ALIAS" > "$TARGET/android/key.properties"
+      - name: Build APK
+        run: |
+          cd "$TARGET"
+          flutter pub get
+          flutter build apk --release --split-per-abi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-app-apk
+          path: simple_live_app/build/app/outputs/flutter-apk/*-release.apk
+
+  # ---------------- Android TV ----------------
+  android-tv:
+    runs-on: ubuntu-latest
+    env:
+      TARGET: simple_live_tv_app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.38.x"
+          cache: true
+      - name: Prepare signing key (TV)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/ks.jks"
+            ALIAS="$KEY_ALIAS"; SP="$STORE_PASSWORD"; KP="$KEY_PASSWORD"
+            echo ">> 使用 Secrets 中的固定签名（可覆盖升级）"
+          else
+            keytool -genkeypair -keystore "$RUNNER_TEMP/ks.jks" -storetype JKS -keyalg RSA -keysize 2048 -validity 10000 \
+              -alias simplelive -storepass android123 -keypass android123 -dname "CN=SimpleLive"
+            ALIAS=simplelive; SP=android123; KP=android123
+            echo "::warning::未配置 KEYSTORE_BASE64，使用临时签名，产物无法覆盖安装之前的版本"
+          fi
+          printf "storeFile=%s\nstorePassword=%s\nkeyPassword=%s\nkeyAlias=%s\n" \
+            "$RUNNER_TEMP/ks.jks" "$SP" "$KP" "$ALIAS" > "$TARGET/android/key.properties"
+      - name: Build TV APK
+        run: |
+          cd "$TARGET"
+          flutter pub get
+          flutter build apk --release --split-per-abi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-tv-apk
+          path: simple_live_tv_app/build/app/outputs/flutter-apk/*-release.apk
+
+  # ---------------- Windows 桌面 ----------------
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.38.x"
+          cache: true
+      - name: Build Windows
+        run: |
+          cd simple_live_app
+          flutter pub get
+          flutter build windows --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-desktop
+          path: simple_live_app/build/windows/x64/runner/Release/
+
+  # ---------------- iOS + macOS ----------------
+  apple:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.38.x"
+          cache: true
+      - name: Enable macOS desktop
+        run: flutter config --enable-macos-desktop
+      - name: Get packages
+        run: |
+          cd simple_live_app
+          flutter pub get
+      - name: Build iOS (unsigned)
+        run: |
+          cd simple_live_app
+          flutter build ios --release --no-codesign
+      - name: Package unsigned IPA
+        run: |
+          cd simple_live_app/build/ios/iphoneos
+          rm -rf Payload ios_no_sign.ipa
+          mkdir Payload
+          cp -R Runner.app Payload/Runner.app
+          zip -q -r ios_no_sign.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-ipa-unsigned
+          path: simple_live_app/build/ios/iphoneos/ios_no_sign.ipa
+      - name: Build macOS
+        run: |
+          cd simple_live_app
+          flutter build macos --release
+      - name: Package macOS app
+        run: |
+          cd simple_live_app/build/macos/Build/Products/Release
+          rm -f simple_live_app-macos.zip
+          # 产物名为 "Simple Live.app"（见 macos/Runner/Configs/AppInfo.xcconfig 的 PRODUCT_NAME）
+          ditto -c -k --sequesterRsrc --keepParent "Simple Live.app" simple_live_app-macos.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-app-unsigned
+          path: simple_live_app/build/macos/Build/Products/Release/simple_live_app-macos.zip
