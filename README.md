@@ -1,83 +1,39 @@
-请从Release下载安装包。
+# Simple Live（个人自编译分支 · 非官方）
 
+> ⚠️ 这是个人 fork，**与原作者 xiaoyaocz 无关**，不代表官方发布。
+> 上游仓库：[xiaoyaocz/dart_simple_live](https://github.com/xiaoyaocz/dart_simple_live)
 
-<p align="center">
-    <img width="128" src="/assets/logo.png" alt="Simple Live logo">
-</p>
-<h2 align="center">Simple Live</h2>
+简简单单的看直播（虎牙 / 斗鱼 / 哔哩哔哩 / 抖音）。
 
-<p align="center">
-简简单单的看直播
-</p>
+## 这个 fork 做了什么
 
-![浅色模式](/assets/screenshot_light.jpg)
+- **不修改任何程序源码**，仅新增 GitHub Actions 构建脚本，方便自己出全平台安装包；
+- 构建基于上游 `dev` 分支最新代码（当前对应 `1.11.7+11107` / TV `1.6.6+10606`，上游提交 `bccd2ba`）；
+- Android / Android TV 使用个人固定 keystore 签名，**与官方签名不同**。
 
-![深色模式](/assets/screenshot_dark.jpg)
+## 下载与安装
 
-## 支持直播平台：
+到本仓库的 [Releases](../../releases) 下载，各包说明：
 
-- 虎牙直播
+| 文件 | 平台 | 说明 |
+|---|---|---|
+| `android-app-*.apk` | Android 手机 | `arm64-v8a` 适用于绝大多数手机，`armeabi-v7a` 为旧 32 位设备，`x86_64` 供模拟器 |
+| `android-tv-*.apk` | Android TV | 电视 / 盒子选 `arm64-v8a` 即可 |
+| `windows-desktop-*.zip` | Windows | 解压后运行 `simple_live_app.exe`，需保留整个文件夹 |
+| `macos-*.zip` | macOS | Intel (x86_64) 版，Apple Silicon 需 Rosetta 2；未签名，首次打开请右键「打开」，或终端执行 `xattr -dr com.apple.quarantine "Simple Live.app"` |
+| `ios-*.ipa` | iOS | **未签名**，需用 Sideloadly / AltStore 等工具自行重签后安装 |
 
-- 斗鱼直播
+**关于升级：** 之前装的是作者签名版的话，首次切换**必须先卸载旧版**（签名不同无法覆盖）。卸载前请在旧版里用「设置 → 同步 → WebDAV」备份数据，装好新版后登录同一 WebDAV 恢复（关注、标签、历史、屏蔽词、B 站账号、设置）。之后本仓库 Release 的新版本可直接覆盖安装，数据保留。
 
-- 哔哩哔哩直播
+## 自己构建
 
-- 抖音直播
+在 Actions 里手动运行 `build-fork`，可一次产出 Android / Android TV / Windows / iOS（未签名）/ macOS 五个平台的包。
 
-## APP支持平台
+## 已知问题
 
-- [x] Android
-- [x] iOS
-- [x] Windows `BETA`
-- [x] MacOS `BETA`
-- [x] Linux `BETA`
-- [x] Android TV `BETA`
+- 抖音直播可能报「连接服务器失败，请稍后再试(444)」，属抖音侧风控导致，**上游 dev 最新代码同样存在**，不是本仓库构建问题。
+- 其他功能问题请先对照上游是否同样存在，并反馈到[上游仓库](https://github.com/xiaoyaocz/dart_simple_live/issues)；本 fork 不保证修复。
 
-## 项目结构
+## 许可与声明
 
-- `simple_live_core` 项目核心库，实现获取各个网站的信息及弹幕。
-- `simple_live_console` 基于simple_live_core的控制台程序。
-- `simple_live_app` 基于核心库实现的Flutter APP客户端。
-- `simple_live_tv_app` 基于核心库实现的Flutter Android TV客户端。
-
-## 环境
-
-Flutter : `3.38`
-
-## 参考及引用
-
-[AllLive](https://github.com/xiaoyaocz/AllLive) `本项目的C#版，有兴趣可以看看`
-
-[dart_tars_protocol](https://github.com/xiaoyaocz/dart_tars_protocol.git)
-
-[wbt5/real-url](https://github.com/wbt5/real-url)
-
-[lovelyyoshino/Bilibili-Live-API](https://github.com/lovelyyoshino/Bilibili-Live-API/blob/master/API.WebSocket.md)
-
-[IsoaSFlus/danmaku](https://github.com/IsoaSFlus/danmaku)
-
-[BacooTang/huya-danmu](https://github.com/BacooTang/huya-danmu)
-
-[TarsCloud/Tars](https://github.com/TarsCloud/Tars)
-
-[YunzhiYike/douyin-live](https://github.com/YunzhiYike/douyin-live)
-
-[5ime/Tiktok_Signature](https://github.com/5ime/Tiktok_Signature)
-
-## 声明
-
-本项目的所有功能都是基于互联网上公开的资料开发，无任何破解、逆向工程等行为。
-
-本项目仅用于学习交流编程技术，严禁将本项目用于商业目的。如有任何商业行为，均与本项目无关。
-
-如果本项目存在侵犯您的合法权益的情况，请及时与开发者联系，开发者将会及时删除有关内容。
-
-## Star History
-
-<a href="https://www.star-history.com/#xiaoyaocz/dart_simple_live&Date">
- <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=xiaoyaocz/dart_simple_live&type=Date&theme=dark" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=xiaoyaocz/dart_simple_live&type=Date" />
-   <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=xiaoyaocz/dart_simple_live&type=Date" />
- </picture>
-</a>
+本项目基于 [GPL-3.0](LICENSE) 开源，版权归原作者 xiaoyaocz 及贡献者所有。软件仅供学习交流、科研等非商业用途，**严禁商用**；使用本软件产生的任何后果由使用者自行承担，不提供任何担保。如本仓库内容侵犯了任何合法权益，请联系删除。
